@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>LOCUS · Geospatial Intelligence for Hospitality</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+<style>
+:root{
+  --bg:#e9eef6;--glass:rgba(255,255,255,.60);--glass-2:rgba(255,255,255,.80);--glass-solid:rgba(255,255,255,.95);
+  --line:rgba(20,32,56,.10);--line-2:rgba(20,32,56,.18);
+  --txt:#1b2536;--txt-dim:#5d6a82;
+  --gold:#c6881c;--gold-soft:#a9741a;--gold-bg:rgba(198,136,28,.12);
+  --mar:#b0122d;--green:#12a06a;--amber:#d38b09;--red:#e0434b;--blue:#2f7fe0;
+  --radius:16px;--blur:blur(14px) saturate(150%);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--txt);overflow:hidden}
+.material-symbols-rounded{font-variation-settings:'FILL' 0,'wght' 500,'GRAD' 0,'opsz' 24;vertical-align:middle}
+
+#map{position:fixed;inset:0;background:#f4f7fb;z-index:1}
+.leaflet-control-zoom{margin-top:88px !important;margin-left:18px !important;border:none !important}
+.leaflet-control-zoom a{background:var(--glass-2) !important;backdrop-filter:var(--blur);color:var(--txt) !important;border:1px solid var(--line) !important;width:34px;height:34px;line-height:34px}
+.leaflet-control-attribution{background:rgba(255,255,255,.7) !important;color:#7c879b !important;font-size:10px}
+
+/* TOP BAR */
+.topbar{position:fixed;top:0;left:0;right:0;height:66px;z-index:1000;display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(255,255,255,.55) 70%,transparent);backdrop-filter:var(--blur);pointer-events:none}
+.topbar>*{pointer-events:auto}
+.brand-left{display:flex;align-items:center;gap:14px}
+.ltm-logo{font-weight:900;font-size:22px;letter-spacing:.5px;color:var(--txt);display:flex;align-items:center}
+.ltm-logo .dot{color:var(--gold)}
+.gmp-tag{display:flex;flex-direction:column;border-left:1px solid var(--line-2);padding-left:14px;line-height:1.25}
+.gmp-tag .t1{font-size:14px;font-weight:800;letter-spacing:.6px;display:flex;align-items:center;gap:7px}
+.gmp-tag .t1 .material-symbols-rounded{color:var(--gold);font-size:18px}
+.gmp-tag .t2{font-size:10.5px;color:var(--txt-dim);letter-spacing:.4px}
+.brand-right{display:flex;align-items:center;gap:12px}
+.live-badge{display:flex;align-items:center;gap:7px;background:rgba(18,160,106,.12);border:1px solid rgba(18,160,106,.4);padding:7px 13px;border-radius:22px;font-size:11.5px;font-weight:700;color:var(--green)}
+.live-dot{width:8px;height:8px;border-radius:50%;background:var(--green);animation:pulse 1.8s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(18,160,106,.5)}70%{box-shadow:0 0 0 9px rgba(18,160,106,0)}100%{box-shadow:0 0 0 0 rgba(18,160,106,0)}}
+.topnav{display:flex;align-items:center;gap:4px}
+.topnav a{font-size:12.5px;font-weight:600;color:var(--txt-dim);padding:8px 12px;border-radius:9px;cursor:pointer;transition:.15s;display:flex;align-items:center;gap:6px}
+.topnav a .material-symbols-rounded{font-size:17px}
+.topnav a:hover{color:var(--txt);background:rgba(20,32,56,.05)}
+.topnav a.active{color:var(--gold);background:var(--gold-bg)}
+.userbox{display:flex;align-items:center;gap:12px;padding-left:10px;border-left:1px solid var(--line-2)}
+.avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--gold),#8a5f12);color:#fff;font-weight:800;font-size:12.5px;display:flex;align-items:center;justify-content:center}
+.ubell{position:relative;color:var(--txt-dim);cursor:pointer;display:flex}
+.ubell:hover{color:var(--txt)}
+.ubell i{position:absolute;top:-1px;right:-1px;width:7px;height:7px;border-radius:50%;background:var(--red);border:1.5px solid #fff}
+
+.panel{background:var(--glass);backdrop-filter:var(--blur);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 12px 40px rgba(30,45,80,.12)}
+.panel-title{font-size:11px;text-transform:uppercase;letter-spacing:.7px;color:var(--txt-dim);font-weight:700;display:flex;align-items:center;gap:7px;margin-bottom:12px}
+.panel-title .material-symbols-rounded{color:var(--gold);font-size:18px}
+
+.filter-panel{position:fixed;top:88px;left:64px;z-index:900;width:270px;padding:16px}
+.fld{margin-bottom:11px}
+.fld label{font-size:10.5px;color:var(--txt-dim);font-weight:600;display:block;margin-bottom:4px;letter-spacing:.3px}
+.selwrap{position:relative}
+select,.inp{appearance:none;width:100%;background:rgba(255,255,255,.85);color:var(--txt);border:1px solid var(--line-2);border-radius:10px;padding:10px 34px 10px 12px;font-size:13px;font-family:inherit;font-weight:500;cursor:pointer;transition:.15s}
+.inp{cursor:text;padding:10px 12px}
+select:hover{border-color:var(--gold)}
+select:focus,.inp:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(198,136,28,.15)}
+.selwrap .chev{position:absolute;right:9px;top:50%;transform:translateY(-50%);pointer-events:none;color:var(--txt-dim);font-size:20px}
+.reset-btn{width:100%;margin-top:4px;background:transparent;border:1px solid var(--line-2);color:var(--txt-dim);padding:9px;border-radius:10px;font-size:12px;cursor:pointer;font-family:inherit;display:flex;align-items:center;justify-content:center;gap:5px;transition:.15s}
+.reset-btn:hover{border-color:var(--gold);color:var(--txt)}
+.layers{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.layer-row{display:flex;align-items:center;justify-content:space-between;padding:6px 0;font-size:12.5px}
+.layer-row .ln{display:flex;align-items:center;gap:8px;color:var(--txt)}
+.layer-row .ln i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.switch{position:relative;width:34px;height:19px;border-radius:20px;background:rgba(20,32,56,.18);cursor:pointer;transition:.2s}
+.switch.on{background:var(--gold)}
+.switch::after{content:"";position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch.on::after{transform:translateX(15px)}
+.esg-legend{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);display:none}
+.esg-legend.show{display:block;animation:fade .25s}
+.esg-bar{height:10px;border-radius:6px;background:linear-gradient(90deg,#e0434b 0%,#d38b09 50%,#12a06a 100%)}
+.esg-scale{display:flex;justify-content:space-between;font-size:9.5px;color:var(--txt-dim);margin-top:5px;font-weight:600}
+
+.stats-panel{position:fixed;top:88px;right:18px;z-index:900;width:250px;padding:16px}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:12px;padding:12px;position:relative;overflow:hidden}
+.stat .sv{font-size:22px;font-weight:800;letter-spacing:-.5px}
+.stat .sl{font-size:9.5px;color:var(--txt-dim);margin-top:2px;line-height:1.3;text-transform:uppercase;letter-spacing:.3px}
+.stat .material-symbols-rounded{position:absolute;right:8px;top:8px;font-size:17px;opacity:.4;color:var(--gold)}
+.sv.g{color:var(--green)}.sv.a{color:var(--amber)}.sv.r{color:var(--red)}.sv.gold{color:var(--gold)}
+
+.alerts-panel{position:fixed;top:300px;right:18px;z-index:900;width:250px;padding:16px;max-height:calc(100vh - 340px);display:flex;flex-direction:column}
+.alerts-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.alerts-head .cnt{font-size:10px;font-weight:700;color:var(--red);background:rgba(224,67,75,.13);padding:3px 8px;border-radius:12px}
+.alerts-list{overflow-y:auto;flex:1;margin:0 -6px;padding:0 6px}
+.alert{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);animation:slidein .4s ease}
+@keyframes slidein{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+.alert .adot{width:9px;height:9px;border-radius:50%;margin-top:4px;flex-shrink:0}
+.alert.r .adot{background:var(--red)}.alert.a .adot{background:var(--amber)}.alert.g .adot{background:var(--green)}.alert.b .adot{background:var(--blue)}
+.alert .atxt{flex:1;min-width:0}
+.alert .amsg{font-size:11.5px;line-height:1.4;color:var(--txt)}
+.alert .amsg b{color:var(--gold);font-weight:600}
+.alert .ameta{font-size:9.5px;color:var(--txt-dim);margin-top:3px;display:flex;align-items:center;gap:5px}
+
+/* COLLAPSIBLE LEGEND */
+.legend{position:fixed;bottom:18px;left:18px;z-index:900;padding:10px 13px;width:230px;transition:.2s}
+.legend .lg-head{display:flex;align-items:center;justify-content:space-between;cursor:pointer}
+.legend .lg-t{font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--txt-dim);font-weight:700}
+.legend .lg-chev{color:var(--gold);font-size:20px;transition:.2s}
+.legend.collapsed .lg-chev{transform:rotate(180deg)}
+.legend .lg-body{margin-top:10px;overflow:hidden;transition:.2s}
+.legend.collapsed{width:210px}
+.legend.collapsed .lg-body{max-height:0;margin-top:0;opacity:0}
+.legend:not(.collapsed) .lg-body{max-height:120px;opacity:1}
+.lg-row{display:flex;align-items:center;gap:9px;font-size:12px;margin-bottom:6px;color:var(--txt)}
+.lg-dot{width:12px;height:12px;border-radius:50%;flex-shrink:0}
+.lg-dot.g{background:var(--green)}.lg-dot.a{background:var(--amber)}.lg-dot.r{background:var(--red)}
+
+.map-marker{position:relative;width:20px;height:20px}
+.map-marker .core{width:16px;height:16px;border-radius:50%;border:2px solid #fff;position:absolute;top:2px;left:2px;z-index:2;box-shadow:0 1px 5px rgba(0,0,0,.3)}
+.map-marker .ring{position:absolute;inset:0;border-radius:50%;z-index:1;animation:mpulse 2s infinite}
+.map-marker.g .core{background:var(--green)}.map-marker.a .core{background:var(--amber)}.map-marker.r .core{background:var(--red)}
+@keyframes mpulse{0%{box-shadow:0 0 0 0 rgba(50,90,160,.35)}70%{box-shadow:0 0 0 16px rgba(50,90,160,0)}100%{box-shadow:0 0 0 0 rgba(50,90,160,0)}}
+.leaflet-popup-content-wrapper{background:var(--glass-solid);backdrop-filter:var(--blur);color:var(--txt);border-radius:12px;border:1px solid var(--line-2)}
+.leaflet-popup-content{margin:13px 15px}
+.leaflet-popup-tip{background:var(--glass-solid)}
+.popup h4{font-size:13.5px;margin-bottom:3px}
+.popup p{font-size:11px;color:var(--txt-dim);margin-bottom:10px}
+.popup .pstat{display:flex;gap:12px;margin-bottom:10px}
+.popup .pstat div{font-size:10px;color:var(--txt-dim)}
+.popup .pstat b{display:block;font-size:14px;color:var(--gold)}
+.popup button{width:100%;background:var(--gold);color:#fff;border:none;padding:8px;border-radius:8px;font-weight:700;font-size:12px;cursor:pointer;font-family:inherit}
+
+.view{position:fixed;top:66px;left:0;right:0;bottom:0;z-index:800;background:var(--bg);overflow-y:auto;display:none;padding:26px 30px 60px}
+.view.show{display:block}
+.view-head{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:22px;flex-wrap:wrap;gap:14px}
+.view-head h1{font-size:24px;font-weight:800;letter-spacing:-.3px}
+.view-head p{font-size:12.5px;color:var(--txt-dim);margin-top:5px;max-width:640px}
+.view-head .vh-actions{display:flex;gap:9px;align-items:center}
+.chip-filter{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.cfilter{font-size:12px;font-weight:600;color:var(--txt-dim);background:var(--glass-2);border:1px solid var(--line);padding:8px 14px;border-radius:20px;cursor:pointer;transition:.15s}
+.cfilter:hover{color:var(--txt);border-color:var(--gold)}
+.cfilter.active{background:var(--gold-bg);color:var(--gold);border-color:rgba(198,136,28,.4)}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.card{background:var(--glass-2);border:1px solid var(--line);border-radius:14px;padding:18px;transition:.15s}
+.card:hover{border-color:var(--line-2);transform:translateY(-2px);box-shadow:0 10px 30px rgba(30,45,80,.10)}
+.card .c-top{display:flex;gap:13px;align-items:flex-start;margin-bottom:14px}
+.card .c-ico{width:44px;height:44px;border-radius:11px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.card .c-ico .material-symbols-rounded{font-size:24px}
+.ico-blue{background:rgba(47,127,224,.14)}.ico-blue .material-symbols-rounded{color:var(--blue)}
+.ico-gold{background:var(--gold-bg)}.ico-gold .material-symbols-rounded{color:var(--gold)}
+.ico-green{background:rgba(18,160,106,.14)}.ico-green .material-symbols-rounded{color:var(--green)}
+.ico-red{background:rgba(224,67,75,.14)}.ico-red .material-symbols-rounded{color:var(--red)}
+.card h4{font-size:14.5px;font-weight:700;line-height:1.3}
+.card .c-sub{font-size:11.5px;color:var(--txt-dim);margin-top:3px}
+.card .c-metrics{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}
+.cm{background:rgba(255,255,255,.7);border:1px solid var(--line);border-radius:9px;padding:8px 11px;flex:1;min-width:80px}
+.cm .v{font-size:16px;font-weight:800}.cm .l{font-size:9.5px;color:var(--txt-dim);margin-top:2px}
+.tag{font-size:10px;font-weight:700;padding:3px 9px;border-radius:12px}
+.tag.g{background:rgba(18,160,106,.15);color:var(--green)}.tag.a{background:rgba(211,139,9,.15);color:var(--amber)}.tag.r{background:rgba(224,67,75,.16);color:var(--red)}.tag.b{background:rgba(47,127,224,.15);color:var(--blue)}
+
+.tbl-wrap{background:var(--glass-2);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--txt-dim);font-weight:700;padding:14px 16px;background:rgba(255,255,255,.5);border-bottom:1px solid var(--line)}
+td{padding:12px 16px;font-size:12.8px;border-bottom:1px solid var(--line);color:#33405a}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(20,32,56,.03)}
+.wo-id{font-weight:700;color:var(--gold);font-family:monospace}
+.prio{display:inline-flex;align-items:center;gap:5px;font-weight:600}
+.prio .material-symbols-rounded{font-size:15px}
+.bar{height:6px;border-radius:6px;background:rgba(20,32,56,.1);overflow:hidden;width:90px}
+.bar>i{display:block;height:100%;border-radius:6px;transition:width .4s}
+.wo-sel{appearance:none;font-family:inherit;font-weight:700;font-size:11px;border-radius:20px;padding:5px 12px;cursor:pointer;border:1px solid;outline:none}
+.wo-sel.st-g{background:rgba(18,160,106,.14);color:var(--green);border-color:rgba(18,160,106,.35)}
+.wo-sel.st-a{background:rgba(211,139,9,.14);color:var(--amber);border-color:rgba(211,139,9,.35)}
+.wo-sel.st-r{background:rgba(224,67,75,.15);color:var(--red);border-color:rgba(224,67,75,.35)}
+
+.rep-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+.rep-card{background:var(--glass-2);border:1px solid var(--line);border-radius:16px;padding:20px}
+.rep-card h3{font-size:15px;font-weight:700;display:flex;align-items:center;gap:9px;margin-bottom:4px}
+.rep-card h3 .material-symbols-rounded{color:var(--gold)}
+.rep-card .rsub{font-size:11.5px;color:var(--txt-dim);margin-bottom:16px}
+.gauge{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+.donut{width:78px;height:78px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;position:relative}
+.donut::after{content:"";position:absolute;inset:9px;border-radius:50%;background:var(--glass-2)}
+.donut span{position:relative;z-index:2;font-size:18px;font-weight:800}
+.gauge .gtext .gv{font-size:13px;font-weight:700}
+.gauge .gtext .gl{font-size:11px;color:var(--txt-dim);margin-top:2px}
+.repbar{margin-bottom:10px}
+.repbar .rb-top{display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:5px}
+.repbar .rb-top b{color:var(--gold)}
+.repbar .rb-bar{height:7px;border-radius:6px;background:rgba(20,32,56,.08);overflow:hidden}
+.repbar .rb-bar>i{display:block;height:100%;border-radius:6px}
+
+.btn-a{background:var(--gold);color:#fff;border:none;padding:9px 15px;border-radius:9px;font-weight:700;font-size:12px;cursor:pointer;font-family:inherit;display:flex;align-items:center;gap:6px}
+.btn-a.ghost{background:transparent;color:var(--txt-dim);border:1px solid var(--line-2)}
+.btn-a.ghost:hover{border-color:var(--gold);color:var(--txt)}
+
+/* BUGGY */
+.buggy-wrap{display:grid;grid-template-columns:1fr 320px;gap:18px}
+@media(max-width:1000px){.buggy-wrap{grid-template-columns:1fr}}
+.buggy-map{background:var(--glass-2);border:1px solid var(--line);border-radius:16px;padding:16px;position:relative;overflow:hidden}
+.buggy-map .bm-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.buggy-map .bm-head .t{font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px}
+.buggy-map .bm-head .t .material-symbols-rounded{color:var(--gold)}
+.buggy-map svg{width:100%;height:auto;display:block;border-radius:12px;background:linear-gradient(135deg,#f0f4fa,#e6ecf6)}
+.legend-inline{display:flex;gap:16px;flex-wrap:wrap;margin-top:12px;font-size:11px;color:var(--txt-dim)}
+.legend-inline span{display:flex;align-items:center;gap:6px}
+.legend-inline i{width:11px;height:11px;border-radius:50%;display:inline-block}
+.buggy-side{display:flex;flex-direction:column;gap:14px}
+.bkpi{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bkpi .k{background:var(--glass-2);border:1px solid var(--line);border-radius:12px;padding:12px}
+.bkpi .k .v{font-size:20px;font-weight:800}
+.bkpi .k .l{font-size:9.5px;color:var(--txt-dim);text-transform:uppercase;letter-spacing:.3px;margin-top:2px}
+.buggy-list{background:var(--glass-2);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.buggy-list .blh{padding:13px 15px;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--txt-dim);font-weight:700;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.brow{padding:12px 15px;border-bottom:1px solid var(--line);display:flex;gap:11px;align-items:center}
+.brow:last-child{border-bottom:none}
+.bdot{width:11px;height:11px;border-radius:50%;flex-shrink:0}
+.bdot.enr{background:var(--green)}.bdot.idle{background:var(--amber)}.bdot.chg{background:var(--blue)}
+.brow .bmeta{flex:1;min-width:0}
+.brow .bid{font-size:12.5px;font-weight:700}
+.brow .btask{font-size:11px;color:var(--txt-dim);margin-top:2px}
+.brow .beta{font-size:12px;font-weight:700;color:var(--gold);text-align:right}
+.brow .bbatt{font-size:10px;color:var(--txt-dim);text-align:right;margin-top:2px}
+.buggy-node{font:700 9px Inter,sans-serif;fill:#41506b}
+
+/* MANAGEMENT WIDGETS (drawer) */
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:720px){.mgrid{grid-template-columns:1fr}}
+.mpanel{background:rgba(255,255,255,.75);border:1px solid var(--line);border-radius:13px;padding:16px;margin-bottom:14px}
+.mpanel.full{grid-column:1/-1}
+.mp-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.mp-h .t{font-size:13px;font-weight:700;display:flex;align-items:center;gap:8px}
+.mp-h .t .material-symbols-rounded{color:var(--gold);font-size:19px}
+.mp-h .sub{font-size:11px;color:var(--txt-dim)}
+.floorsel{background:rgba(255,255,255,.9);border:1px solid var(--line-2);border-radius:8px;padding:5px 10px;font-size:11.5px;font-family:inherit;font-weight:600;color:var(--txt);cursor:pointer}
+.roomgrid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
+.room{aspect-ratio:1;border-radius:4px;cursor:pointer;transition:.12s;position:relative}
+.room:hover{transform:scale(1.18);z-index:2;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.rlgd{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:10.5px;color:var(--txt-dim)}
+.rlgd span{display:flex;align-items:center;gap:5px}
+.rlgd i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.mbar-row{margin-bottom:11px}
+.mbar-row .mb-top{display:flex;justify-content:space-between;font-size:12px;margin-bottom:5px}
+.mbar-row .mb-top .nm{font-weight:600}
+.mbar-row .mb-top .vl{font-weight:700}
+.mbar{height:8px;border-radius:6px;background:rgba(20,32,56,.08);overflow:hidden}
+.mbar>i{display:block;height:100%;border-radius:6px}
+.sensor-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sensor{background:rgba(255,255,255,.85);border:1px solid var(--line);border-radius:10px;padding:12px}
+.sensor .sv{font-size:19px;font-weight:800}
+.sensor .sl{font-size:10px;color:var(--txt-dim);margin-top:2px}
+.mlist .mrow{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);font-size:12px}
+.mlist .mrow:last-child{border-bottom:none}
+.mlist .mrow .md{width:8px;height:8px;border-radius:50%;margin-top:4px;flex-shrink:0}
+.mlist .mrow .mt{flex:1}
+.mlist .mrow .mtime{font-size:10px;color:var(--txt-dim)}
+.checklist .ci{display:flex;align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--line);font-size:12.5px}
+.checklist .ci:last-child{border-bottom:none}
+.checklist .ci .material-symbols-rounded{font-size:19px}
+.mdonut{display:flex;align-items:center;gap:14px}
+.mdonut .dn{width:70px;height:70px;border-radius:50%;position:relative;flex-shrink:0}
+.mdonut .dn::after{content:"";position:absolute;inset:8px;border-radius:50%;background:rgba(255,255,255,.85)}
+.mdonut .dn span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px;z-index:2}
+.mdonut .dl{font-size:11.5px;color:var(--txt-dim);line-height:1.6}
+.mdonut .dl b{color:var(--txt)}
+
+/* DRAWER */
+.overlay{position:fixed;inset:0;background:rgba(30,45,80,.35);backdrop-filter:blur(3px);z-index:2000;opacity:0;pointer-events:none;transition:.25s}
+.overlay.show{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(940px,95vw);z-index:2100;transform:translateX(100%);transition:transform .32s cubic-bezier(.4,0,.2,1);display:flex;flex-direction:column;background:var(--bg);box-shadow:-24px 0 70px rgba(30,45,80,.25)}
+.drawer.show{transform:translateX(0)}
+.drawer-head{padding:20px 26px;border-bottom:1px solid var(--line);background:linear-gradient(120deg,rgba(255,255,255,.9),rgba(240,244,250,.9));display:flex;justify-content:space-between;align-items:flex-start}
+.drawer-head .htitle{font-size:21px;font-weight:800}
+.drawer-head .hmeta{font-size:12.5px;color:var(--txt-dim);margin-top:6px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.drawer-head .hmeta span{display:flex;align-items:center;gap:5px}
+.drawer-head .hmeta .material-symbols-rounded{font-size:15px;color:var(--gold)}
+.status-chip{font-size:11px;font-weight:700;padding:5px 11px;border-radius:20px}
+.status-chip.g{background:rgba(18,160,106,.14);color:var(--green)}.status-chip.a{background:rgba(211,139,9,.14);color:var(--amber)}.status-chip.r{background:rgba(224,67,75,.16);color:var(--red)}
+.close-x{background:rgba(20,32,56,.05);border:1px solid var(--line-2);color:var(--txt);width:38px;height:38px;border-radius:10px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.15s}
+.close-x:hover{border-color:var(--mar);color:var(--mar)}
+.kpi-strip{display:flex;gap:12px;padding:18px 26px;background:rgba(255,255,255,.5);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.kpi{flex:1;min-width:150px;background:var(--glass-2);border:1px solid var(--line);border-radius:12px;padding:14px 16px;position:relative;overflow:hidden}
+.kpi .kval{font-size:23px;font-weight:800;letter-spacing:-.5px}
+.kpi .klabel{font-size:11px;color:var(--txt-dim);margin-top:2px}
+.kpi .ktrend{font-size:11px;margin-top:7px;font-weight:600;display:flex;align-items:center;gap:3px}
+.ktrend.up{color:var(--green)}.ktrend.down{color:var(--red)}
+.kpi .kico{position:absolute;right:12px;bottom:10px;font-size:26px;color:rgba(198,136,28,.3)}
+.tabs{display:flex;gap:6px;padding:14px 26px 0;flex-wrap:wrap}
+.tab{padding:9px 15px;border-radius:10px 10px 0 0;font-size:12.5px;font-weight:600;cursor:pointer;color:var(--txt-dim);border:1px solid transparent;border-bottom:none;transition:.15s;display:flex;align-items:center;gap:6px}
+.tab .material-symbols-rounded{font-size:18px}
+.tab:hover{color:var(--txt)}
+.tab.active{background:var(--glass-2);color:var(--gold);border-color:var(--line)}
+.drawer-body{flex:1;overflow-y:auto;padding:20px 26px 40px;background:var(--glass-2)}
+.cat-block{display:none}.cat-block.show{display:block;animation:fade .25s}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* MODAL */
+.modal-ov{position:fixed;inset:0;background:rgba(30,45,80,.4);backdrop-filter:blur(4px);z-index:3000;display:none;align-items:center;justify-content:center;padding:20px}
+.modal-ov.show{display:flex;animation:fade .2s}
+.modal{background:var(--glass-solid);backdrop-filter:var(--blur);border:1px solid var(--line-2);border-radius:18px;width:min(560px,96vw);max-height:90vh;overflow-y:auto;box-shadow:0 30px 80px rgba(30,45,80,.35)}
+.modal-h{padding:20px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.modal-h h3{font-size:17px;font-weight:800;display:flex;align-items:center;gap:9px}
+.modal-h h3 .material-symbols-rounded{color:var(--gold)}
+.modal-b{padding:20px 22px}
+.modal-b label{font-size:11px;font-weight:700;color:var(--txt-dim);text-transform:uppercase;letter-spacing:.4px;display:block;margin:12px 0 5px}
+.modal-b textarea{width:100%;min-height:120px;background:rgba(255,255,255,.85);border:1px solid var(--line-2);border-radius:10px;padding:11px;font-family:monospace;font-size:12px;color:var(--txt);resize:vertical}
+.modal-b .hint{font-size:11px;color:var(--txt-dim);background:rgba(47,127,224,.08);border:1px solid rgba(47,127,224,.2);padding:9px 12px;border-radius:9px;line-height:1.5;margin-top:6px}
+.modal-b .filebox{border:2px dashed var(--line-2);border-radius:12px;padding:18px;text-align:center;margin-top:6px;cursor:pointer;transition:.15s}
+.modal-b .filebox:hover{border-color:var(--gold);background:var(--gold-bg)}
+.modal-b .filebox .material-symbols-rounded{font-size:30px;color:var(--gold)}
+.modal-b .filebox p{font-size:12px;color:var(--txt-dim);margin-top:6px}
+.modal-f{padding:16px 22px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:#c3ccdb;border-radius:6px}
+::-webkit-scrollbar-track{background:transparent}
+.ribbon{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:1500;background:var(--glass);backdrop-filter:var(--blur);border:1px solid var(--line);border-radius:22px;padding:9px 18px;font-size:11.5px;color:var(--txt-dim);display:flex;align-items:center;gap:8px;box-shadow:0 12px 40px rgba(30,45,80,.15)}
+.ribbon b{color:var(--gold)}
+.ribbon .material-symbols-rounded{font-size:16px;color:var(--gold)}
+@media(max-width:1100px){.alerts-panel{display:none}}
+@media(max-width:900px){.filter-panel{left:12px;width:230px}.stats-panel{display:none}.legend{display:none}.topnav a span:not(.material-symbols-rounded){display:none}}
+</style>
+</head>
+<body>
+
+<div id="map"></div>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="brand-left">
+    <div class="ltm-logo">LTM<span class="dot">.</span></div>
+    <div class="gmp-tag"><div class="t1"><span class="material-symbols-rounded">travel_explore</span>LOCUS</div><div class="t2">Geospatial Intelligence for Hospitality &nbsp;·&nbsp; <span id="clock">--:--:--</span></div></div>
+  </div>
+  <div class="brand-right">
+    <div class="live-badge"><span class="live-dot"></span>LIVE</div>
+    <div class="topnav">
+      <a class="active" data-view="dashboard" onclick="switchView('dashboard',this)"><span class="material-symbols-rounded">map</span><span>Dashboard</span></a>
+      <a data-view="assets" onclick="switchView('assets',this)"><span class="material-symbols-rounded">deployed_code</span><span>Assets</span></a>
+      <a data-view="workorders" onclick="switchView('workorders',this)"><span class="material-symbols-rounded">build</span><span>Work Orders</span></a>
+      <a data-view="buggy" onclick="switchView('buggy',this)"><span class="material-symbols-rounded">local_taxi</span><span>Buggy Tracker</span></a>
+      <a data-view="reports" onclick="switchView('reports',this)"><span class="material-symbols-rounded">insights</span><span>Reports</span></a>
+    </div>
+    <div class="userbox"><div class="ubell"><span class="material-symbols-rounded">notifications</span><i></i></div><div class="avatar">NK</div></div>
+  </div>
+</div>
+
+<!-- DASHBOARD PANELS -->
+<div id="dash-panels">
+  <div class="panel filter-panel">
+    <div class="panel-title"><span class="material-symbols-rounded">tune</span>Location Filters</div>
+    <div class="fld"><label>REGION</label><div class="selwrap"><select id="fRegion"></select><span class="material-symbols-rounded chev">expand_more</span></div></div>
+    <div class="fld"><label>COUNTRY</label><div class="selwrap"><select id="fCountry"></select><span class="material-symbols-rounded chev">expand_more</span></div></div>
+    <div class="fld"><label>CITY</label><div class="selwrap"><select id="fCity"></select><span class="material-symbols-rounded chev">expand_more</span></div></div>
+    <button class="reset-btn" onclick="resetFilters()"><span class="material-symbols-rounded" style="font-size:16px">restart_alt</span>Reset View</button>
+    <div class="layers">
+      <div class="panel-title" style="margin-bottom:8px"><span class="material-symbols-rounded">layers</span>Map Layers</div>
+      <div class="layer-row"><span class="ln"><i style="background:var(--gold)"></i>Property Markers</span><div class="switch on" onclick="this.classList.toggle('on');toggleLayer('markers',this)"></div></div>
+      <div class="layer-row"><span class="ln"><i style="background:var(--green)"></i>ESG Heat Overlay</span><div class="switch" onclick="this.classList.toggle('on');toggleLayer('esg',this)"></div></div>
+    </div>
+    <div class="esg-legend" id="esgLegend">
+      <div class="panel-title" style="margin-bottom:8px"><span class="material-symbols-rounded">eco</span>ESG Green Score</div>
+      <div class="esg-bar"></div><div class="esg-scale"><span>Low (C)</span><span>Mid (B)</span><span>High (A)</span></div>
+    </div>
+  </div>
+
+  <div class="panel stats-panel">
+    <div class="panel-title"><span class="material-symbols-rounded">monitoring</span>Portfolio Monitor</div>
+    <div class="stat-grid">
+      <div class="stat"><span class="material-symbols-rounded">hotel</span><div class="sv gold" id="sProps">0</div><div class="sl">Properties Live</div></div>
+      <div class="stat"><span class="material-symbols-rounded">check_circle</span><div class="sv g" id="sHealthy">0</div><div class="sl">Healthy</div></div>
+      <div class="stat"><span class="material-symbols-rounded">warning</span><div class="sv a" id="sAttn">0</div><div class="sl">Attention</div></div>
+      <div class="stat"><span class="material-symbols-rounded">error</span><div class="sv r" id="sCrit">0</div><div class="sl">Critical</div></div>
+      <div class="stat"><span class="material-symbols-rounded">build</span><div class="sv" id="sWO">0</div><div class="sl">Open Work Orders</div></div>
+      <div class="stat"><span class="material-symbols-rounded">eco</span><div class="sv g" id="sESG">B+</div><div class="sl">Avg ESG Score</div></div>
+    </div>
+  </div>
+
+  <div class="panel alerts-panel">
+    <div class="alerts-head"><div class="panel-title" style="margin-bottom:0"><span class="material-symbols-rounded">notifications_active</span>Live Alerts</div><div class="cnt" id="alertCnt">0 new</div></div>
+    <div class="alerts-list" id="alertsList"></div>
+  </div>
+
+  <div class="panel legend collapsed" id="legend">
+    <div class="lg-head" onclick="toggleLegend()">
+      <div class="lg-t">Property Health Index</div>
+      <span class="material-symbols-rounded lg-chev">expand_less</span>
+    </div>
+    <div class="lg-body">
+      <div class="lg-row"><span class="lg-dot g"></span>Healthy — no active issues</div>
+      <div class="lg-row"><span class="lg-dot a"></span>Attention — issues flagged</div>
+      <div class="lg-row"><span class="lg-dot r"></span>Critical — action required</div>
+    </div>
+  </div>
+</div>
+
+<!-- ASSETS -->
+<div class="view" id="view-assets">
+  <div class="view-head">
+    <div><h1>Assets</h1><p>Geospatial asset registry across the live portfolio — mapped to indoor locations via the digital twin. Import your CMMS/BIM register or register a single asset.</p></div>
+    <div class="vh-actions"><button class="btn-a ghost" onclick="openImport()"><span class="material-symbols-rounded" style="font-size:16px">upload</span>Import</button><button class="btn-a" onclick="openRegisterAsset()"><span class="material-symbols-rounded" style="font-size:16px">add</span>Register Asset</button></div>
+  </div>
+  <div class="chip-filter" id="assetFilters"></div>
+  <div class="grid" id="assetGrid"></div>
+</div>
+
+<!-- WORK ORDERS -->
+<div class="view" id="view-workorders">
+  <div class="view-head">
+    <div><h1>Work Orders</h1><p>Auto-generated from IoT alerts, inspections and guest complaints — routed to the nearest team by indoor location. Change a ticket's status directly in the table.</p></div>
+    <div class="vh-actions"><button class="btn-a ghost"><span class="material-symbols-rounded" style="font-size:16px">filter_list</span>Filter</button><button class="btn-a" onclick="openNewWO()"><span class="material-symbols-rounded" style="font-size:16px">add</span>Raise Work Order</button></div>
+  </div>
+  <div class="chip-filter" id="woFilters"></div>
+  <div class="tbl-wrap"><table><thead><tr><th>ID</th><th>Issue</th><th>Property</th><th>Category</th><th>Priority</th><th>Progress</th><th>Status</th></tr></thead><tbody id="woBody"></tbody></table></div>
+</div>
+
+<!-- BUGGY -->
+<div class="view" id="view-buggy">
+  <div class="view-head">
+    <div><h1>Buggy & Service Vehicle Tracker</h1><p>Real-time tracking of buggies and service carts on the selected property's site layout. Each property has its own layout. Add units or dispatch the nearest one to a guest request.</p></div>
+    <div class="vh-actions">
+      <div class="selwrap" style="width:260px"><select id="buggyProp"></select><span class="material-symbols-rounded chev">expand_more</span></div>
+      <button class="btn-a ghost" onclick="openAddBuggy()"><span class="material-symbols-rounded" style="font-size:16px">add</span>Add Buggy</button>
+      <button class="btn-a" onclick="openDispatch()"><span class="material-symbols-rounded" style="font-size:16px">add_location_alt</span>Dispatch</button>
+    </div>
+  </div>
+  <div class="buggy-wrap">
+    <div class="buggy-map">
+      <div class="bm-head"><div class="t"><span class="material-symbols-rounded">map</span><span id="buggySiteTitle">Site Layout</span></div><div class="live-badge"><span class="live-dot"></span>LIVE TRACKING</div></div>
+      <div id="buggySvgHolder"></div>
+      <div class="legend-inline">
+        <span><i style="background:var(--green)"></i>En route</span>
+        <span><i style="background:var(--amber)"></i>Idle / Waiting</span>
+        <span><i style="background:var(--blue)"></i>Charging</span>
+        <span><i style="background:#8894ab"></i>Pickup point</span>
+      </div>
+    </div>
+    <div class="buggy-side">
+      <div class="bkpi">
+        <div class="k"><div class="v" style="color:var(--green)" id="bActive">0</div><div class="l">Active Buggies</div></div>
+        <div class="k"><div class="v" style="color:var(--gold)" id="bAvg">2.1m</div><div class="l">Avg Response</div></div>
+        <div class="k"><div class="v" id="bPending">0</div><div class="l">Requests Pending</div></div>
+        <div class="k"><div class="v" style="color:var(--blue)" id="bUtil">88%</div><div class="l">Fleet Utilisation</div></div>
+      </div>
+      <div class="buggy-list">
+        <div class="blh"><span>Fleet Status</span><span id="bFleetCount" style="color:var(--gold)"></span></div>
+        <div id="buggyList"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- REPORTS -->
+<div class="view" id="view-reports">
+  <div class="view-head">
+    <div><h1>Reports & Intelligence</h1><p>Portfolio-level geospatial indices — ESG Green Hotel Score, Competitive Value Index, complaint intelligence and operations.</p></div>
+    <div class="vh-actions"><button class="btn-a ghost"><span class="material-symbols-rounded" style="font-size:16px">calendar_month</span>Last 30 days</button><button class="btn-a"><span class="material-symbols-rounded" style="font-size:16px">download</span>Export PDF</button></div>
+  </div>
+  <div class="rep-grid" id="repGrid"></div>
+</div>
+
+<!-- DRAWER -->
+<div class="overlay" id="overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <div><div class="htitle" id="dTitle">Property</div><div class="hmeta" id="dMeta"></div></div>
+    <button class="close-x" onclick="closeDrawer()"><span class="material-symbols-rounded">close</span></button>
+  </div>
+  <div class="kpi-strip" id="kpiStrip"></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="drawer-body" id="drawerBody"></div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-ov" id="modalOv">
+  <div class="modal">
+    <div class="modal-h"><h3 id="modalTitle"></h3><button class="close-x" onclick="closeModal()"><span class="material-symbols-rounded">close</span></button></div>
+    <div class="modal-b" id="modalBody"></div>
+    <div class="modal-f" id="modalFoot"></div>
+  </div>
+</div>
+
+<div class="ribbon"><span class="material-symbols-rounded">bolt</span><span>Data synced <b>just now</b> · <span id="propOnline">8</span> properties online · LOCUS Hospitality Intelligence v4.0</span></div>
+
+<script>
+/* ============ HELPERS ============ */
+function seedOf(str){let n=0;for(const c of String(str))n=(n*31+c.charCodeAt(0))>>>0;return n||1;}
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+
+let HOTELS=[
+  {id:1,name:"San Francisco Marriott Marquis",region:"Americas",country:"USA",city:"San Francisco",lat:37.7846,lng:-122.4039,rooms:1500,health:"a",wo:42,occ:"91%",sat:"4.3★",esg:"B"},
+  {id:2,name:"Atlanta Marriott Marquis",region:"Americas",country:"USA",city:"Atlanta",lat:33.7615,lng:-84.3877,rooms:1663,health:"a",wo:38,occ:"88%",sat:"4.2★",esg:"B"},
+  {id:3,name:"JW Marriott Miami",region:"Americas",country:"USA",city:"Miami",lat:25.7676,lng:-80.1918,rooms:296,health:"r",wo:57,occ:"79%",sat:"3.9★",esg:"C+"},
+  {id:4,name:"London Marriott County Hall",region:"Europe",country:"UK",city:"London",lat:51.5015,lng:-0.1187,rooms:206,health:"g",wo:12,occ:"94%",sat:"4.7★",esg:"A-"},
+  {id:5,name:"JW Marriott Marquis Dubai",region:"Middle East",country:"UAE",city:"Dubai",lat:25.2312,lng:55.3242,rooms:1608,health:"g",wo:19,occ:"93%",sat:"4.6★",esg:"A-"},
+  {id:6,name:"JW Marriott Mumbai Sahar",region:"APAC",country:"India",city:"Mumbai",lat:19.0995,lng:72.8656,rooms:585,health:"a",wo:34,occ:"90%",sat:"4.4★",esg:"B+"},
+  {id:7,name:"Singapore Marriott Tang Plaza",region:"APAC",country:"Singapore",city:"Singapore",lat:1.3048,lng:103.8318,rooms:375,health:"g",wo:15,occ:"92%",sat:"4.6★",esg:"A"},
+  {id:8,name:"Courtyard by Marriott Chennai",region:"APAC",country:"India",city:"Chennai",lat:13.0604,lng:80.2496,rooms:215,health:"g",wo:9,occ:"89%",sat:"4.5★",esg:"A-"}
+];
+
+/* ============ MAP ============ */
+let map=null,markers={},markersOn=true,esgOn=false,heatLayer=null;
+const ESG_INTENSITY={"A":1.0,"A-":0.9,"B+":0.75,"B":0.6,"C+":0.4,"C":0.25};
+function initMap(){
+  map=L.map('map',{zoomControl:true,worldCopyJump:true,minZoom:2}).setView([28,20],2.6);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{attribution:'© OpenStreetMap © CARTO',subdomains:'abcd',maxZoom:19}).addTo(map);
+}
+function buildHeat(list){
+  if(!map||typeof L==='undefined')return;
+  if(heatLayer){map.removeLayer(heatLayer);heatLayer=null;}
+  if(!esgOn||!list.length)return;
+  const pts=list.map(h=>[h.lat,h.lng,(ESG_INTENSITY[h.esg]||0.5)]);
+  heatLayer=L.heatLayer(pts,{radius:55,blur:40,maxZoom:8,minOpacity:.4,gradient:{0.2:'#e0434b',0.45:'#d38b09',0.7:'#8fd14f',1.0:'#12a06a'}}).addTo(map);
+}
+function mkIcon(h){return L.divIcon({className:'',html:`<div class="map-marker ${h.health}"><div class="ring"></div><div class="core"></div></div>`,iconSize:[20,20],iconAnchor:[10,10],popupAnchor:[0,-10]})}
+function renderMarkers(list){
+  if(!map||typeof L==='undefined')return;
+  Object.values(markers).forEach(m=>map.removeLayer(m));markers={};
+  if(!markersOn)return;
+  list.forEach(h=>{
+    const m=L.marker([h.lat,h.lng],{icon:mkIcon(h)}).addTo(map);
+    m.bindPopup(`<div class="popup"><h4>${h.name}</h4><p>${h.city}, ${h.country} · ${h.rooms} rooms</p><div class="pstat"><div>OCC<b>${h.occ}</b></div><div>SAT<b>${h.sat}</b></div><div>ESG<b>${h.esg}</b></div></div><button onclick="openDrawer(${h.id})">Open Hotel Management ›</button></div>`);
+    markers[h.id]=m;
+  });
+}
+function toggleLayer(t,el){
+  if(t==='markers'){markersOn=el.classList.contains('on');apply()}
+  if(t==='esg'){esgOn=el.classList.contains('on');document.getElementById('esgLegend').classList.toggle('show',esgOn);apply()}
+}
+function toggleLegend(){document.getElementById('legend').classList.toggle('collapsed')}
+
+/* ============ FILTERS ============ */
+const fR=document.getElementById('fRegion'),fC=document.getElementById('fCountry'),fCt=document.getElementById('fCity');
+const uniq=a=>[...new Set(a)];
+const fill=(s,v,p)=>s.innerHTML=`<option value="">${p}</option>`+v.map(x=>`<option>${x}</option>`).join('');
+function initF(){fill(fR,uniq(HOTELS.map(h=>h.region)),'All Regions');fill(fC,uniq(HOTELS.map(h=>h.country)),'All Countries');fill(fCt,uniq(HOTELS.map(h=>h.city)),'All Cities')}
+function cascade(){const r=fR.value;const p=HOTELS.filter(h=>!r||h.region===r);fill(fC,uniq(p.map(h=>h.country)),'All Countries');const c=fC.value;const p2=p.filter(h=>!c||h.country===c);fill(fCt,uniq(p2.map(h=>h.city)),'All Cities')}
+function apply(){
+  const r=fR.value,c=fC.value,ct=fCt.value;
+  const list=HOTELS.filter(h=>(!r||h.region===r)&&(!c||h.country===c)&&(!ct||h.city===ct));
+  renderMarkers(list);buildHeat(list);updateStats(list);
+  if(map&&typeof L!=='undefined'&&list.length&&markersOn){const g=L.featureGroup(list.map(h=>markers[h.id]));map.fitBounds(g.getBounds().pad(.4),{maxZoom:6})}
+}
+fR.onchange=()=>{cascade();apply()};fC.onchange=()=>{cascade();apply()};fCt.onchange=apply;
+function resetFilters(){fR.value='';cascade();apply();if(map)map.setView([28,20],2.6)}
+function updateStats(list){
+  document.getElementById('sProps').textContent=list.length;
+  document.getElementById('sHealthy').textContent=list.filter(h=>h.health==='g').length;
+  document.getElementById('sAttn').textContent=list.filter(h=>h.health==='a').length;
+  document.getElementById('sCrit').textContent=list.filter(h=>h.health==='r').length;
+  document.getElementById('sWO').textContent=list.reduce((a,h)=>a+h.wo,0);
+}
+
+/* ============ VIEW SWITCHING ============ */
+function switchView(v,el){
+  document.querySelectorAll('.topnav a').forEach(a=>a.classList.toggle('active',a===el));
+  const isDash=v==='dashboard';
+  document.getElementById('dash-panels').style.display=isDash?'block':'none';
+  document.querySelectorAll('.leaflet-control-container').forEach(c=>c.style.display=isDash?'block':'none');
+  document.querySelectorAll('.view').forEach(view=>view.classList.remove('show'));
+  if(!isDash)document.getElementById('view-'+v).classList.add('show');
+  if(v==='buggy')startBuggy();
+}
+
+/* ============ ASSETS ============ */
+let ASSETS=[
+  {name:"Rooftop HVAC Unit — Chiller 3",type:"HVAC",prop:"JW Marriott Miami",floor:"Rooftop",status:"r",m:[["68%","Health"],["4","Open alerts"],["8yr","Age"]]},
+  {name:"Boiler Room — Hot Water Pump A",type:"Plumbing",prop:"San Francisco Marriott Marquis",floor:"B1",status:"a",m:[["81%","Health"],["1","Open alerts"],["5yr","Age"]]},
+  {name:"Guest Elevator Bank — North",type:"Vertical Transport",prop:"Atlanta Marriott Marquis",floor:"L1–L47",status:"g",m:[["96%","Health"],["0","Open alerts"],["3yr","Age"]]},
+  {name:"Buggy Fleet Unit BG-07",type:"Service Vehicle",prop:"JW Marriott Marquis Dubai",floor:"Grounds",status:"g",m:[["Active","Status"],["88%","Utilisation"],["2yr","Age"]]},
+  {name:"IEQ Air-Quality Sensor Cluster",type:"IoT Sensor",prop:"JW Marriott Mumbai Sahar",floor:"Floors 4–9",status:"a",m:[["Good","AQ idx"],["143","In network"],["1yr","Age"]]},
+  {name:"EV Charging Station — Bay 1–6",type:"Sustainability",prop:"Singapore Marriott Tang Plaza",floor:"Parking L2",status:"g",m:[["6","Chargers"],["Online","Status"],["1yr","Age"]]},
+  {name:"Soap/Amenity Dispenser Network",type:"In-room Asset",prop:"San Francisco Marriott Marquis",floor:"Floors 12–38",status:"a",m:[["12","Faults"],["1,500","Units"],["4yr","Age"]]},
+  {name:"Emergency Exit & Safety Assets",type:"Safety",prop:"London Marriott County Hall",floor:"All floors",status:"g",m:[["100%","Compliant"],["0","Open alerts"],["—","Age"]]}
+];
+const icoForType=t=>({HVAC:'ico-red',Plumbing:'ico-gold','Vertical Transport':'ico-green','Service Vehicle':'ico-green','IoT Sensor':'ico-gold',Sustainability:'ico-green','In-room Asset':'ico-gold',Safety:'ico-green'}[t]||'ico-blue');
+function renderAssets(f){
+  const list=f&&f!=='all'?ASSETS.filter(a=>a.type===f):ASSETS;
+  document.getElementById('assetGrid').innerHTML=list.map(a=>{
+    const st={g:['g','Healthy'],a:['a','Attention'],r:['r','Critical']}[a.status]||['b','Registered'];
+    const metrics=(a.m&&a.m.length)?a.m:[["—","Health"],["0","Open alerts"],["—","Age"]];
+    return `<div class="card"><div class="c-top"><div class="c-ico ${icoForType(a.type)}"><span class="material-symbols-rounded">deployed_code</span></div>
+      <div style="flex:1"><h4>${a.name}</h4><div class="c-sub">${a.type} · ${a.prop} · ${a.floor}</div></div><span class="tag ${st[0]}">${st[1]}</span></div>
+      <div class="c-metrics">${metrics.map(x=>`<div class="cm"><div class="v">${x[0]}</div><div class="l">${x[1]}</div></div>`).join('')}</div></div>`;
+  }).join('');
+}
+function initAssetFilters(){
+  const types=['all',...uniq(ASSETS.map(a=>a.type))];
+  document.getElementById('assetFilters').innerHTML=types.map((t,i)=>`<div class="cfilter ${i===0?'active':''}" onclick="setAssetFilter('${t}',this)">${t==='all'?'All Assets':t}</div>`).join('');
+}
+function setAssetFilter(t,el){document.querySelectorAll('#assetFilters .cfilter').forEach(c=>c.classList.toggle('active',c===el));renderAssets(t)}
+
+/* ============ WORK ORDERS ============ */
+let WO=[
+  {id:"WO-4821",issue:"AC not cooling — Room 2814",prop:"JW Marriott Miami",cat:"HVAC / Maintenance",prio:"r",prog:20,status:"a",stx:"In Progress"},
+  {id:"WO-4818",issue:"Room not cleaned after checkout",prop:"San Francisco Marriott Marquis",cat:"Housekeeping",prio:"a",prog:60,status:"a",stx:"In Progress"},
+  {id:"WO-4815",issue:"Odour / air-quality alert — Floor 6",prop:"JW Marriott Mumbai Sahar",cat:"Environmental",prio:"a",prog:40,status:"a",stx:"In Progress"},
+  {id:"WO-4809",issue:"Broken soap dispenser — Room 1203",prop:"San Francisco Marriott Marquis",cat:"In-room Asset",prio:"g",prog:100,status:"g",stx:"Resolved"},
+  {id:"WO-4803",issue:"Buggy dispatch delay — Lobby",prop:"JW Marriott Marquis Dubai",cat:"Transport",prio:"a",prog:75,status:"a",stx:"In Progress"},
+  {id:"WO-4799",issue:"Guest complaint — slow service recovery",prop:"Atlanta Marriott Marquis",cat:"Guest Experience",prio:"r",prog:10,status:"r",stx:"Escalated"},
+  {id:"WO-4790",issue:"Carpet & paint condition — Corridor 4",prop:"JW Marriott Miami",cat:"Renovation",prio:"a",prog:30,status:"a",stx:"In Progress"},
+  {id:"WO-4781",issue:"Elevator inspection due",prop:"Atlanta Marriott Marquis",cat:"Maintenance",prio:"g",prog:100,status:"g",stx:"Resolved"},
+  {id:"WO-4776",issue:"EV charger offline — Bay 3",prop:"Singapore Marriott Tang Plaza",cat:"Sustainability",prio:"g",prog:90,status:"a",stx:"In Progress"}
+];
+let woSeq=4822,currentWOFilter='all';
+const prioMap={r:['r','Critical','priority_high'],a:['a','Medium','remove'],g:['g','Low','expand_more']};
+const barColor={r:'var(--red)',a:'var(--amber)',g:'var(--green)'};
+const STATUS_OPTS=['Open','In Progress','Resolved','Escalated'];
+function statusCode(stx){return stx==='Resolved'?'g':stx==='Escalated'?'r':'a';}
+function renderWO(f){
+  currentWOFilter=f||currentWOFilter||'all';f=currentWOFilter;
+  const list=f&&f!=='all'?WO.filter(w=>w.status===f):WO;
+  document.getElementById('woBody').innerHTML=list.map(w=>{
+    const p=prioMap[w.prio];
+    return `<tr><td class="wo-id">${w.id}</td><td>${w.issue}</td><td>${w.prop}</td><td>${w.cat}</td>
+      <td><span class="prio" style="color:${barColor[w.prio]}"><span class="material-symbols-rounded">${p[2]}</span>${p[1]}</span></td>
+      <td><div class="bar"><i style="width:${w.prog}%;background:${barColor[w.prio]}"></i></div></td>
+      <td><select class="wo-sel st-${w.status}" onchange="changeWO('${w.id}',this.value)">${STATUS_OPTS.map(o=>`<option ${o===w.stx?'selected':''}>${o}</option>`).join('')}</select></td></tr>`;
+  }).join('')||`<tr><td colspan="7" style="text-align:center;color:var(--txt-dim);padding:26px">No work orders in this view.</td></tr>`;
+}
+function changeWO(id,val){
+  const w=WO.find(x=>x.id===id);if(!w)return;
+  w.stx=val;w.status=statusCode(val);
+  w.prog=val==='Resolved'?100:val==='Escalated'?10:val==='Open'?5:Math.max(40,w.prog);
+  renderWO();
+  toast(`${id} → ${val}`);
+}
+function initWOFilters(){
+  const f=[['all','All'],['r','Escalated'],['a','In Progress'],['g','Resolved']];
+  document.getElementById('woFilters').innerHTML=f.map((x,i)=>`<div class="cfilter ${i===0?'active':''}" onclick="setWOFilter('${x[0]}',this)">${x[1]}</div>`).join('');
+}
+function setWOFilter(t,el){document.querySelectorAll('#woFilters .cfilter').forEach(c=>c.classList.toggle('active',c===el));renderWO(t)}
+
+/* ============ MODALS ============ */
+function openModal(title,body,foot){
+  document.getElementById('modalTitle').innerHTML=title;
+  document.getElementById('modalBody').innerHTML=body;
+  document.getElementById('modalFoot').innerHTML=foot;
+  document.getElementById('modalOv').classList.add('show');
+}
+function closeModal(){document.getElementById('modalOv').classList.remove('show')}
+document.getElementById('modalOv').addEventListener('click',e=>{if(e.target.id==='modalOv')closeModal()});
+
+function openImport(){
+  const sample="Asset Name, Type, Property, Location, Status\nChilled Water Pump 2, HVAC, Courtyard by Marriott Chennai, Plant Room, Healthy\nLobby Buggy BG-11, Service Vehicle, Courtyard by Marriott Chennai, Grounds, Attention\nCCTV Node — East Wing, Safety, Courtyard by Marriott Chennai, Floor 3, Healthy";
+  openModal('<span class="material-symbols-rounded">upload_file</span> Import Asset Register',
+    `<div class="hint">Import from CMMS / BIM / Excel. Upload a <b>.csv</b> file <b>or</b> paste rows. Columns: <b>Asset Name, Type, Property, Location, Status</b>.</div>
+     <label>Upload CSV file</label>
+     <div class="filebox" onclick="document.getElementById('csvFile').click()"><span class="material-symbols-rounded">cloud_upload</span><p id="fileLabel">Click to choose a .csv file</p></div>
+     <input type="file" id="csvFile" accept=".csv,text/csv" style="display:none" onchange="onCsvPicked(event)">
+     <label>…or paste rows</label><textarea id="csvText">${sample}</textarea>`,
+    `<button class="btn-a ghost" onclick="closeModal()">Cancel</button><button class="btn-a" onclick="runImport()"><span class="material-symbols-rounded" style="font-size:16px">download_done</span>Import Assets</button>`);
+}
+function onCsvPicked(e){const f=e.target.files[0];if(!f)return;document.getElementById('fileLabel').textContent=f.name;const rd=new FileReader();rd.onload=ev=>{document.getElementById('csvText').value=ev.target.result;};rd.readAsText(f);}
+function parseStatus(s){s=(s||'').trim().toLowerCase();if(s.startsWith('crit'))return 'r';if(s.startsWith('att'))return 'a';if(s.startsWith('health'))return 'g';return 'b';}
+function runImport(){
+  const raw=document.getElementById('csvText').value.trim();const lines=raw.split(/\r?\n/).filter(l=>l.trim());
+  let start=(lines[0]&&/asset name/i.test(lines[0]))?1:0,added=0;
+  for(let i=start;i<lines.length;i++){const c=lines[i].split(',').map(x=>x.trim());if(c.length<3||!c[0])continue;ASSETS.unshift({name:c[0],type:c[1]||'General',prop:c[2]||'—',floor:c[3]||'—',status:parseStatus(c[4]),m:[]});added++;}
+  closeModal();initAssetFilters();renderAssets('all');toast(`${added} asset${added===1?'':'s'} imported`);
+}
+function openRegisterAsset(){
+  const props=HOTELS.map(h=>`<option>${h.name}</option>`).join('');
+  openModal('<span class="material-symbols-rounded">add_box</span> Register Asset',
+    `<div class="grid2">
+       <div><label>Asset name</label><input class="inp" id="raName" placeholder="e.g. Rooftop AHU 2"></div>
+       <div><label>Type</label><div class="selwrap"><select id="raType"><option>HVAC</option><option>Plumbing</option><option>Vertical Transport</option><option>Service Vehicle</option><option>IoT Sensor</option><option>Sustainability</option><option>In-room Asset</option><option>Safety</option></select><span class="material-symbols-rounded chev">expand_more</span></div></div>
+       <div><label>Property</label><div class="selwrap"><select id="raProp">${props}</select><span class="material-symbols-rounded chev">expand_more</span></div></div>
+       <div><label>Location / floor</label><input class="inp" id="raFloor" placeholder="e.g. Rooftop"></div>
+       <div><label>Status</label><div class="selwrap"><select id="raStatus"><option>Healthy</option><option>Attention</option><option>Critical</option></select><span class="material-symbols-rounded chev">expand_more</span></div></div>
+     </div>`,
+    `<button class="btn-a ghost" onclick="closeModal()">Cancel</button><button class="btn-a" onclick="saveAsset()"><span class="material-symbols-rounded" style="font-size:16px">save</span>Register</button>`);
+}
+function saveAsset(){
+  const n=document.getElementById('raName').value.trim();if(!n){toast('Enter an asset name');return;}
+  ASSETS.unshift({name:n,type:document.getElementById('raType').value,prop:document.getElementById('raProp').value,floor:document.getElementById('raFloor').value||'—',status:parseStatus(document.getElementById('raStatus').value),m:[]});
+  closeModal();initAssetFilters();renderAssets('all');toast('Asset registered');
+}
+function openNewWO(){
+  const props=HOTELS.map(h=>`<option>${h.name}</option>`).join('');
+  openModal('<span class="material-symbols-rounded">build_circle</span> Raise Work Order',
+    `<label>Issue / description</label><input class="inp" id="woIssue" placeholder="e.g. AC not cooling — Room 512">
+     <div class="grid2" style="margin-top:4px">
+       <div><label>Property</label><div class="selwrap"><select id="woProp">${props}</select><span class="material-symbols-rounded chev">expand_more</span></div></div>
+       <div><label>Category</label><div class="selwrap"><select id="woCat"><option>HVAC / Maintenance</option><option>Housekeeping</option><option>Environmental</option><option>In-room Asset</option><option>Transport</option><option>Guest Experience</option><option>Renovation</option><option>Sustainability</option></select><span class="material-symbols-rounded chev">expand_more</span></div></div>
+       <div><label>Priority</label><div class="selwrap"><select id="woPrio"><option value="r">Critical</option><option value="a" selected>Medium</option><option value="g">Low</option></select><span class="material-symbols-rounded chev">expand_more</span></div></div>
+       <div><label>Assign to</label><div class="selwrap"><select id="woTeam"><option>Auto-route (nearest team)</option><option>Engineering</option><option>Housekeeping</option><option>Front Office</option><option>Facilities</option></select><span class="material-symbols-rounded chev">expand_more</span></div></div>
+     </div>
+     <div class="hint" style="margin-top:12px"><span class="material-symbols-rounded" style="font-size:14px;vertical-align:-2px">route</span> On submit, the platform geolocates the issue and dispatches it to the nearest available team.</div>`,
+    `<button class="btn-a ghost" onclick="closeModal()">Cancel</button><button class="btn-a" onclick="saveWO()"><span class="material-symbols-rounded" style="font-size:16px">send</span>Raise Work Order</button>`);
+}
+function saveWO(){
+  const issue=document.getElementById('woIssue').value.trim();if(!issue){toast('Enter an issue description');return;}
+  const prio=document.getElementById('woPrio').value,stx=prio==='r'?'Escalated':'Open';
+  WO.unshift({id:"WO-"+(woSeq++),issue,prop:document.getElementById('woProp').value,cat:document.getElementById('woCat').value,prio,prog:prio==='r'?10:5,status:prio==='r'?'r':'a',stx});
+  closeModal();document.querySelectorAll('#woFilters .cfilter').forEach((c,i)=>c.classList.toggle('active',i===0));currentWOFilter='all';renderWO('all');
+  toast('WO-'+(woSeq-1)+' raised · routed to nearest team');
+}
+function toast(msg){
+  let t=document.createElement('div');t.textContent=msg;
+  t.style.cssText='position:fixed;bottom:70px;left:50%;transform:translateX(-50%);background:var(--gold);color:#fff;padding:11px 20px;border-radius:22px;font-size:12.5px;font-weight:700;z-index:4000;box-shadow:0 10px 30px rgba(198,136,28,.4);animation:slidein .3s';
+  document.body.appendChild(t);setTimeout(()=>{t.style.transition='opacity .4s';t.style.opacity='0';setTimeout(()=>t.remove(),400)},2400);
+}
+
+/* ============ REPORTS ============ */
+const REPORTS=[
+  {t:"ESG Green Hotel Score",ico:"eco",donut:"var(--green)",dv:"B+",sub:"GIS-powered sustainability index across portfolio",gv:"8 properties scored",gl:"Energy · Renewables · EV · Carbon · Certifications",bars:[["Energy efficiency",78,"var(--green)"],["Renewable adoption",64,"var(--green)"],["EV charging coverage",52,"var(--amber)"],["Carbon reduction vs baseline",71,"var(--green)"]]},
+  {t:"Competitive Value Index (CVI)",ico:"insights",donut:"var(--gold)",dv:"82",sub:"Value-for-money vs nearby competitors",gv:"9 competitors tracked",gl:"Rates · Amenities · Walkability · Reviews",bars:[["Rate competitiveness",82,"var(--gold)"],["Amenity value",76,"var(--gold)"],["Location & walkability",88,"var(--green)"],["Loyalty benefit strength",69,"var(--amber)"]]},
+  {t:"Complaint Intelligence",ico:"support_agent",donut:"var(--blue)",dv:"-45%",sub:"NLP sentiment + geocoding of guest signals",gv:"12.4k signals ingested",gl:"Reviews · Tickets · Bonvoy · Social",bars:[["Service & staff",42,"var(--red)"],["Cleanliness",28,"var(--amber)"],["Maintenance / HVAC",34,"var(--amber)"],["Value / pricing",19,"var(--green)"]]},
+  {t:"Facility Operations",ico:"engineering",donut:"var(--amber)",dv:"94%",sub:"Housekeeping, maintenance & fleet performance",gv:"217 assets geo-mapped",gl:"Housekeeping · Predictive maint · Transport",bars:[["Rooms ready on time",96,"var(--green)"],["Asset uptime",92,"var(--green)"],["Fleet utilisation",88,"var(--green)"],["Renovation backlog cleared",57,"var(--amber)"]]}
+];
+function renderReports(){
+  document.getElementById('repGrid').innerHTML=REPORTS.map(r=>`
+    <div class="rep-card"><h3><span class="material-symbols-rounded">${r.ico}</span>${r.t}</h3><div class="rsub">${r.sub}</div>
+      <div class="gauge"><div class="donut" style="background:conic-gradient(${r.donut} 0 75%,rgba(20,32,56,.10) 75% 100%)"><span>${r.dv}</span></div>
+        <div class="gtext"><div class="gv">${r.gv}</div><div class="gl">${r.gl}</div></div></div>
+      ${r.bars.map(b=>`<div class="repbar"><div class="rb-top"><span>${b[0]}</span><b>${b[1]}%</b></div><div class="rb-bar"><i style="width:${b[1]}%;background:${b[2]}"></i></div></div>`).join('')}
+    </div>`).join('');
+}
+
+/* ============ BUGGY TRACKER (per-property layouts) ============ */
+const LAYOUTS={
+  A:{ // Resort campus
+    ring:{id:'ringA',d:'M150,470 L150,150 Q150,110 190,110 L810,110 Q850,110 850,150 L850,470 Q850,510 810,510 L190,510 Q150,510 150,470 Z'},
+    spurs:[{id:'spurA1',d:'M480,300 L560,300 L850,360'}],
+    buildings:[{x:480,y:300,w:180,h:120,l:'Main Hotel'},{x:250,y:150,w:150,h:70,l:'Lobby / Porte-cochère'},{x:700,y:130,w:170,h:80,l:'Convention Centre'},{x:720,y:400,w:150,h:90,l:'Spa & Pool'},{x:230,y:430,w:170,h:80,l:'Parking + EV Bays'},{x:470,y:70,w:150,h:55,l:'Villas / Wing A'}],
+    pickups:[[250,225],[700,215],[720,355],[470,130],[560,300]],
+    fleet:[
+      {id:'BG-01',status:'enr',task:'Guest pickup → Lobby',eta:95,batt:82,path:'ringA',dur:20,dir:'0;1'},
+      {id:'BG-02',status:'enr',task:'Airport transfer → Porte-cochère',eta:150,batt:64,path:'ringA',dur:26,dir:'0;1',begin:'-9s'},
+      {id:'BG-03',status:'enr',task:'Spa shuttle → Pool deck',eta:40,batt:57,path:'spurA1',dur:14,dir:'0;1;0'},
+      {id:'BG-04',status:'idle',task:'Waiting · Convention Centre',eta:0,batt:91,x:700,y:150},
+      {id:'BG-05',status:'chg',task:'Charging · Bay 2',eta:0,batt:38,x:230,y:450},
+      {id:'BG-06',status:'idle',task:'Standby · Villas',eta:0,batt:73,x:470,y:130}
+    ]},
+  B:{ // Urban tower
+    ring:{id:'ringB',d:'M250,430 L250,180 Q250,150 280,150 L720,150 Q750,150 750,180 L750,430 Q750,460 720,460 L280,460 Q250,460 250,430 Z'},
+    spurs:[{id:'spurB1',d:'M500,150 L500,120'}],
+    buildings:[{x:500,y:305,w:230,h:160,l:'Hotel Tower'},{x:360,y:120,w:150,h:60,l:'Lobby / Entrance'},{x:640,y:120,w:150,h:60,l:'Retail Arcade'},{x:830,y:305,w:110,h:130,l:'Parking Deck'},{x:170,y:305,w:110,h:130,l:'EV Charging'},{x:500,y:96,w:130,h:42,l:'Sky Lounge'}],
+    pickups:[[360,180],[640,180],[500,150],[500,462]],
+    fleet:[
+      {id:'BG-01',status:'enr',task:'Guest pickup → Entrance',eta:75,batt:80,path:'ringB',dur:18,dir:'0;1'},
+      {id:'BG-02',status:'enr',task:'Valet → Parking Deck',eta:60,batt:66,path:'ringB',dur:22,dir:'0;1',begin:'-7s'},
+      {id:'BG-03',status:'idle',task:'Waiting · Lobby',eta:0,batt:88,x:360,y:150},
+      {id:'BG-04',status:'chg',task:'Charging · EV Bay 1',eta:0,batt:42,x:170,y:320}
+    ]},
+  C:{ // Convention campus
+    ring:{id:'ringC',d:'M140,470 L140,160 Q140,120 180,120 L470,120 Q500,120 500,150 L500,290 L820,290 Q860,290 860,330 L860,470 Q860,510 820,510 L180,510 Q140,510 140,470 Z'},
+    spurs:[{id:'spurC1',d:'M500,215 L690,215'}],
+    buildings:[{x:300,y:300,w:210,h:160,l:'Convention Centre'},{x:710,y:185,w:180,h:90,l:'Hotel Wing'},{x:710,y:410,w:180,h:110,l:'Exhibition Hall'},{x:250,y:150,w:150,h:55,l:'Grand Lobby'},{x:200,y:440,w:130,h:70,l:'Parking'}],
+    pickups:[[250,205],[500,215],[710,230],[710,355]],
+    fleet:[
+      {id:'BG-01',status:'enr',task:'Delegate shuttle → Hall',eta:110,batt:78,path:'ringC',dur:24,dir:'0;1'},
+      {id:'BG-02',status:'enr',task:'VIP → Hotel Wing',eta:70,batt:69,path:'spurC1',dur:12,dir:'0;1;0'},
+      {id:'BG-03',status:'enr',task:'Luggage → Lobby',eta:55,batt:61,path:'ringC',dur:28,dir:'0;1',begin:'-11s'},
+      {id:'BG-04',status:'idle',task:'Standby · Exhibition',eta:0,batt:84,x:710,y:410},
+      {id:'BG-05',status:'chg',task:'Charging · Bay 4',eta:0,batt:35,x:200,y:445}
+    ]}
+};
+const PROP_TEMPLATE={"San Francisco Marriott Marquis":"B","Atlanta Marriott Marquis":"C","JW Marriott Miami":"A","London Marriott County Hall":"B","JW Marriott Marquis Dubai":"A","JW Marriott Mumbai Sahar":"C","Singapore Marriott Tang Plaza":"B","Courtyard by Marriott Chennai":"B"};
+const buggyColor={enr:'#12a06a',idle:'#d38b09',chg:'#2f7fe0'};
+let curLayout=null,curFleet=[],buggyTimer=null,dispatchSeq=90;
+
+function buildFleet(propName,layout){
+  const rng=mulberry(seedOf(propName));
+  return layout.fleet.map((b,i)=>{
+    const nb=Object.assign({},b);
+    nb.batt=Math.max(25,Math.min(99,Math.round(b.batt+(rng()*20-10))));
+    if(nb.status==='enr')nb.eta=30+Math.floor(rng()*160);
+    return nb;
+  });
+}
+function keyTimesFor(dir){const a=dir.split(';');return a.map((_,i)=>(i/(a.length-1)).toFixed(2)).join(';');}
+function buggySVG(layout,fleet){
+  let s=`<svg viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet">`;
+  s+=`<path id="${layout.ring.id}" d="${layout.ring.d}" fill="none" stroke="#c7d0df" stroke-width="16" stroke-linejoin="round"/>`;
+  s+=`<path d="${layout.ring.d}" fill="none" stroke="#eef2f8" stroke-width="4" stroke-dasharray="10 12" stroke-linejoin="round"/>`;
+  (layout.spurs||[]).forEach(sp=>{s+=`<path id="${sp.id}" d="${sp.d}" fill="none" stroke="#c7d0df" stroke-width="10"/>`;});
+  layout.buildings.forEach(n=>{s+=`<rect x="${n.x-n.w/2}" y="${n.y-n.h/2}" width="${n.w}" height="${n.h}" rx="12" fill="#dfe6f1" stroke="#c7d0df"/><text x="${n.x}" y="${n.y+3}" text-anchor="middle" class="buggy-node">${n.l}</text>`;});
+  (layout.pickups||[]).forEach(p=>{s+=`<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="#8894ab"/><circle cx="${p[0]}" cy="${p[1]}" r="6" fill="none" stroke="#8894ab"><animate attributeName="r" values="6;13;6" dur="2.4s" repeatCount="indefinite"/><animate attributeName="opacity" values=".55;0;.55" dur="2.4s" repeatCount="indefinite"/></circle>`;});
+  fleet.forEach(b=>{
+    const col=buggyColor[b.status];
+    if(b.path){
+      s+=`<g><circle r="9" fill="${col}" opacity=".25"/><circle r="6" fill="${col}" stroke="#fff" stroke-width="2"/><text x="10" y="4" class="buggy-node" style="font-size:8px">${b.id}</text>
+        <animateMotion dur="${b.dur||20}s" repeatCount="indefinite" ${b.begin?`begin="${b.begin}"`:''} keyPoints="${b.dir}" keyTimes="${keyTimesFor(b.dir)}" calcMode="linear"><mpath href="#${b.path}"/></animateMotion></g>`;
+    }else{
+      s+=`<g transform="translate(${b.x},${b.y})"><circle r="9" fill="${col}" opacity=".25"><animate attributeName="r" values="9;15;9" dur="2s" repeatCount="indefinite"/></circle><circle r="6" fill="${col}" stroke="#fff" stroke-width="2"/><text x="10" y="4" class="buggy-node" style="font-size:8px">${b.id}</text></g>`;
+    }
+  });
+  s+=`</svg>`;return s;
+}
+function initBuggyProps(){
+  document.getElementById('buggyProp').innerHTML=HOTELS.map(h=>`<option${h.city==='Chennai'?' selected':''}>${h.name}</option>`).join('');
+  document.getElementById('buggyProp').onchange=e=>loadBuggyProperty(e.target.value);
+}
+function loadBuggyProperty(propName){
+  const key=PROP_TEMPLATE[propName]||'B';
+  curLayout=LAYOUTS[key];
+  curFleet=buildFleet(propName,curLayout);
+  document.getElementById('buggySiteTitle').textContent=propName+' — Site Layout';
+  document.getElementById('buggySvgHolder').innerHTML=buggySVG(curLayout,curFleet);
+  renderBuggyList();
+}
+function renderBuggyList(){
+  const stMap={enr:['enr','En route'],idle:['idle','Idle'],chg:['chg','Charging']};
+  document.getElementById('buggyList').innerHTML=curFleet.map(b=>{
+    const st=stMap[b.status];
+    const eta=b.status==='enr'?`ETA ${Math.floor(b.eta/60)}:${String(b.eta%60).padStart(2,'0')}`:(b.status==='chg'?'Charging':'Available');
+    return `<div class="brow"><span class="bdot ${st[0]}"></span><div class="bmeta"><div class="bid">${b.id} · <span style="font-weight:500;color:var(--txt-dim)">${st[1]}</span></div><div class="btask">${b.task}</div></div><div><div class="beta">${eta}</div><div class="bbatt">🔋 ${b.batt}%</div></div></div>`;
+  }).join('');
+  const active=curFleet.filter(b=>b.status==='enr').length;
+  document.getElementById('bActive').textContent=active;
+  document.getElementById('bPending').textContent=Math.max(0,curFleet.filter(b=>b.status==='idle').length-1);
+  document.getElementById('bUtil').textContent=Math.round(active/Math.max(1,curFleet.length)*100)+'%';
+  document.getElementById('bFleetCount').textContent=curFleet.length+' units';
+}
+function startBuggy(){
+  if(!curLayout){initBuggyProps();loadBuggyProperty(document.getElementById('buggyProp').value||'Courtyard by Marriott Chennai');}
+  if(!buggyTimer){
+    buggyTimer=setInterval(()=>{
+      if(!document.getElementById('view-buggy').classList.contains('show'))return;
+      curFleet.forEach(b=>{if(b.status==='enr'){b.eta=Math.max(0,b.eta-1);if(b.eta===0)b.eta=40+Math.floor(Math.random()*140);if(Math.random()<0.3)b.batt=Math.max(20,b.batt-1);}if(b.status==='chg')b.batt=Math.min(100,b.batt+1);});
+      renderBuggyList();
+    },1000);
+  }
+}
+function openAddBuggy(){
+  const nodes=curLayout.buildings.map((n,i)=>`<option value="${i}">${n.l}</option>`).join('');
+  const nextId='BG-'+String(dispatchSeq++).slice(-2);
+  openModal('<span class="material-symbols-rounded">add</span> Add Buggy to Fleet',
+    `<div class="grid2">
+       <div><label>Unit ID</label><input class="inp" id="abId" value="${nextId}"></div>
+       <div><label>Battery %</label><input class="inp" id="abBatt" value="100"></div>
+       <div><label>Start location</label><div class="selwrap"><select id="abNode">${nodes}</select><span class="material-symbols-rounded chev">expand_more</span></div></div>
+       <div><label>Initial status</label><div class="selwrap"><select id="abStatus"><option value="idle">Idle / Standby</option><option value="chg">Charging</option></select><span class="material-symbols-rounded chev">expand_more</span></div></div>
+     </div>
+     <div class="hint" style="margin-top:12px">The new unit will appear on the <b>${document.getElementById('buggyProp').value}</b> site layout immediately.</div>`,
+    `<button class="btn-a ghost" onclick="closeModal()">Cancel</button><button class="btn-a" onclick="saveAddBuggy()"><span class="material-symbols-rounded" style="font-size:16px">save</span>Add Buggy</button>`);
+}
+function saveAddBuggy(){
+  const id=document.getElementById('abId').value.trim()||('BG-'+dispatchSeq++);
+  const node=curLayout.buildings[+document.getElementById('abNode').value];
+  const status=document.getElementById('abStatus').value;
+  const batt=Math.max(1,Math.min(100,parseInt(document.getElementById('abBatt').value)||100));
+  curFleet.push({id,status,task:status==='chg'?'Charging · new unit':'Standby · '+node.l,eta:0,batt,x:node.x,y:node.y});
+  closeModal();
+  document.getElementById('buggySvgHolder').innerHTML=buggySVG(curLayout,curFleet);
+  renderBuggyList();toast(id+' added to fleet');
+}
+function openDispatch(){
+  const pickups=curLayout.buildings.map(n=>`<option>${n.l}</option>`).join('');
+  const idle=curFleet.filter(b=>b.status!=='enr');
+  const idleOpts=idle.length?idle.map(b=>`<option value="${b.id}">${b.id} (${b.batt}%)</option>`).join(''):'<option value="">— none available, will add new —</option>';
+  openModal('<span class="material-symbols-rounded">add_location_alt</span> Dispatch Buggy',
+    `<div class="grid2">
+       <div><label>Pickup point</label><div class="selwrap"><select id="dpPick">${pickups}</select><span class="material-symbols-rounded chev">expand_more</span></div></div>
+       <div><label>Drop-off</label><div class="selwrap"><select id="dpDrop">${pickups}</select><span class="material-symbols-rounded chev">expand_more</span></div></div>
+       <div><label>Request type</label><div class="selwrap"><select id="dpType"><option>Guest pickup</option><option>Airport transfer</option><option>Luggage assist</option><option>Spa / Pool shuttle</option><option>Accessibility assist</option></select><span class="material-symbols-rounded chev">expand_more</span></div></div>
+       <div><label>Assign unit</label><div class="selwrap"><select id="dpUnit">${idleOpts}</select><span class="material-symbols-rounded chev">expand_more</span></div></div>
+     </div>
+     <div class="hint" style="margin-top:12px"><span class="material-symbols-rounded" style="font-size:14px;vertical-align:-2px">near_me</span> Dispatch optimisation assigns the <b>nearest available</b> unit and starts live tracking on the site layout.</div>`,
+    `<button class="btn-a ghost" onclick="closeModal()">Cancel</button><button class="btn-a" onclick="runDispatch()"><span class="material-symbols-rounded" style="font-size:16px">send</span>Dispatch</button>`);
+}
+function runDispatch(){
+  const pick=document.getElementById('dpPick').value,drop=document.getElementById('dpDrop').value,type=document.getElementById('dpType').value;
+  let unitId=document.getElementById('dpUnit').value;
+  let b=curFleet.find(x=>x.id===unitId);
+  if(!b){b={id:'BG-'+String(dispatchSeq++).slice(-2),batt:96};curFleet.push(b);}
+  b.status='enr';b.task=`${type} · ${pick} → ${drop}`;b.eta=40+Math.floor(Math.random()*120);
+  b.path=curLayout.ring.id;b.dur=18+Math.floor(Math.random()*10);b.dir='0;1';delete b.x;delete b.y;delete b.begin;
+  closeModal();
+  document.getElementById('buggySvgHolder').innerHTML=buggySVG(curLayout,curFleet);
+  renderBuggyList();toast(b.id+' dispatched · '+pick+' → '+drop);
+}
+
+/* ============ DRAWER : REAL MANAGEMENT WORKSPACE ============ */
+const MTABS=[{id:'fac',name:'Facility Operations',icon:'engineering'},{id:'gx',name:'Guest Experience',icon:'support_agent'},{id:'hss',name:'Health & Sustainability',icon:'eco'}];
+function roomGrid(seedStr){
+  const rng=mulberry(seedOf(seedStr));const cols={clean:'#12a06a',occ:'#8894ab',dirty:'#e0434b',insp:'#2f7fe0'};let cells='';
+  for(let i=0;i<50;i++){const r=rng();let k=r<0.5?'clean':r<0.72?'occ':r<0.88?'dirty':'insp';cells+=`<div class="room" style="background:${cols[k]}" title="Room ${101+i} · ${k}"></div>`;}
+  return cells;
+}
+function mbar(nm,v,c){return `<div class="mbar-row"><div class="mb-top"><span class="nm">${nm}</span><span class="vl" style="color:${c}">${v}%</span></div><div class="mbar"><i style="width:${v}%;background:${c}"></i></div></div>`;}
+function buildManagement(h){
+  const rng=mulberry(seedOf(h.name));
+  const ready=90+Math.floor(rng()*9), aqi=['Good','Good','Moderate'][Math.floor(rng()*3)];
+  const fac=`
+    <div class="mpanel full">
+      <div class="mp-h"><div class="t"><span class="material-symbols-rounded">grid_view</span>Housekeeping — Live Room Status</div>
+        <select class="floorsel"><option>Floor 1</option><option>Floor 2</option><option>Floor 3</option><option>Floor 4</option></select></div>
+      <div class="roomgrid">${roomGrid(h.name)}</div>
+      <div class="rlgd"><span><i style="background:#12a06a"></i>Clean</span><span><i style="background:#8894ab"></i>Occupied</span><span><i style="background:#e0434b"></i>Needs cleaning</span><span><i style="background:#2f7fe0"></i>Inspected</span></div>
+    </div>
+    <div class="mgrid">
+      <div class="mpanel"><div class="mp-h"><div class="t"><span class="material-symbols-rounded">monitor_heart</span>Predictive Maintenance</div><span class="sub">Asset health</span></div>
+        ${mbar('HVAC & Chillers',78+Math.floor(rng()*15),'var(--green)')}${mbar('Elevators & Lifts',88+Math.floor(rng()*8),'var(--green)')}${mbar('Hot-water / Plumbing',60+Math.floor(rng()*20),'var(--amber)')}${mbar('In-room Assets',70+Math.floor(rng()*15),'var(--amber)')}
+      </div>
+      <div class="mpanel"><div class="mp-h"><div class="t"><span class="material-symbols-rounded">local_taxi</span>Transport & Fleet</div><span class="sub">Buggies</span></div>
+        <div class="sensor-grid"><div class="sensor"><div class="sv" style="color:var(--green)">${3+Math.floor(rng()*4)}</div><div class="sl">Active buggies</div></div><div class="sensor"><div class="sv" style="color:var(--gold)">${(1.5+rng()*1.5).toFixed(1)}m</div><div class="sl">Avg response</div></div></div>
+        <button class="btn-a" style="margin-top:12px;width:100%;justify-content:center" onclick="closeDrawer();document.querySelector('[data-view=buggy]').click()"><span class="material-symbols-rounded" style="font-size:16px">open_in_new</span>Open Buggy Tracker</button>
+      </div>
+    </div>`;
+  const negs=['AC too warm — Rm 812','Slow check-in queue','Housekeeping missed turndown','Wi-Fi drop — Tower 3'];
+  const gx=`
+    <div class="mgrid">
+      <div class="mpanel"><div class="mp-h"><div class="t"><span class="material-symbols-rounded">sentiment_satisfied</span>Guest Sentiment</div><span class="sub">Last 30d</span></div>
+        <div class="mdonut"><div class="dn" style="background:conic-gradient(var(--green) 0 68%,var(--amber) 68% 86%,var(--red) 86% 100%)"><span>68%</span></div>
+          <div class="dl"><b>68%</b> Positive<br><b>18%</b> Neutral<br><b>14%</b> Negative</div></div>
+      </div>
+      <div class="mpanel"><div class="mp-h"><div class="t"><span class="material-symbols-rounded">air</span>Indoor Environmental Quality</div></div>
+        <div class="sensor-grid"><div class="sensor"><div class="sv" style="color:var(--green)">${aqi}</div><div class="sl">Air quality index</div></div><div class="sensor"><div class="sv">${21+Math.floor(rng()*4)}°C</div><div class="sl">Avg temperature</div></div><div class="sensor"><div class="sv">${44+Math.floor(rng()*10)}%</div><div class="sl">Humidity</div></div><div class="sensor"><div class="sv">${420+Math.floor(rng()*180)}</div><div class="sl">CO₂ ppm</div></div></div>
+      </div>
+    </div>
+    <div class="mpanel full"><div class="mp-h"><div class="t"><span class="material-symbols-rounded">forum</span>Recent Geo-tagged Complaints</div><span class="sub">Live feed</span></div>
+      <div class="mlist">${negs.map((n,i)=>`<div class="mrow"><span class="md" style="background:${['var(--red)','var(--amber)','var(--amber)','var(--blue)'][i]}"></span><div class="mt">${n}</div><div class="mtime">${2+i*3}m ago</div></div>`).join('')}</div>
+    </div>`;
+  const hss=`
+    <div class="mgrid">
+      <div class="mpanel"><div class="mp-h"><div class="t"><span class="material-symbols-rounded">eco</span>ESG Green Score — ${h.esg}</div></div>
+        ${mbar('Energy efficiency',70+Math.floor(rng()*20),'var(--green)')}${mbar('Renewable adoption',55+Math.floor(rng()*25),'var(--green)')}${mbar('EV charging coverage',45+Math.floor(rng()*30),'var(--amber)')}${mbar('Water conservation',60+Math.floor(rng()*25),'var(--green)')}
+      </div>
+      <div class="mpanel"><div class="mp-h"><div class="t"><span class="material-symbols-rounded">explore</span>Indoor Navigation</div><span class="sub">POIs mapped</span></div>
+        <div class="mlist">
+          <div class="mrow"><span class="md" style="background:var(--green)"></span><div class="mt">Lobby · Elevators · Front desk</div><div class="mtime">✓ mapped</div></div>
+          <div class="mrow"><span class="md" style="background:var(--green)"></span><div class="mt">Restaurants · Spa · Pool</div><div class="mtime">✓ mapped</div></div>
+          <div class="mrow"><span class="md" style="background:var(--green)"></span><div class="mt">Parking · EV bays · Exits</div><div class="mtime">✓ mapped</div></div>
+          <div class="mrow"><span class="md" style="background:var(--blue)"></span><div class="mt">Meeting rooms · Ballroom</div><div class="mtime">live</div></div>
+        </div>
+      </div>
+    </div>
+    <div class="mpanel full"><div class="mp-h"><div class="t"><span class="material-symbols-rounded">verified_user</span>Safety & Compliance</div></div>
+      <div class="checklist">
+        <div class="ci"><span class="material-symbols-rounded" style="color:var(--green)">check_circle</span>Fire exits & signage — geo-verified</div>
+        <div class="ci"><span class="material-symbols-rounded" style="color:var(--green)">check_circle</span>Accessibility routes mapped</div>
+        <div class="ci"><span class="material-symbols-rounded" style="color:var(--amber)">warning</span>2 emergency lights due for inspection</div>
+        <div class="ci"><span class="material-symbols-rounded" style="color:var(--green)">check_circle</span>Green-building certification active</div>
+      </div>
+    </div>`;
+  return {fac,gx,hss};
+}
+function openDrawer(id){
+  const h=HOTELS.find(x=>x.id===id);
+  const stMap={g:['g','Healthy'],a:['a','Attention'],r:['r','Critical']},st=stMap[h.health];
+  document.getElementById('dTitle').textContent=h.name;
+  document.getElementById('dMeta').innerHTML=`<span class="status-chip ${st[0]}">● ${st[1]}</span><span><span class="material-symbols-rounded">place</span>${h.city}, ${h.country}</span><span><span class="material-symbols-rounded">public</span>${h.region}</span><span><span class="material-symbols-rounded">bed</span>${h.rooms} rooms</span>`;
+  const strip=[{v:h.occ,l:"Occupancy (30d)",t:"up",td:"+4.2%",i:"bed"},{v:h.sat,l:"Guest Satisfaction",t:"up",td:"+0.3",i:"reviews"},{v:h.wo,l:"Open Work Orders",t:"down",td:"-11",i:"build"},{v:h.esg,l:"Green Hotel Score",t:"up",td:"+1 grade",i:"eco"}];
+  document.getElementById('kpiStrip').innerHTML=strip.map(k=>`<div class="kpi"><div class="kval">${k.v}</div><div class="klabel">${k.l}</div><div class="ktrend ${k.t}"><span class="material-symbols-rounded" style="font-size:15px">${k.t==='up'?'trending_up':'trending_down'}</span>${k.td}</div><span class="material-symbols-rounded kico">${k.i}</span></div>`).join('');
+  document.getElementById('tabs').innerHTML=MTABS.map((c,i)=>`<div class="tab ${i===0?'active':''}" data-cat="${c.id}" onclick="switchCat('${c.id}')"><span class="material-symbols-rounded">${c.icon}</span>${c.name}</div>`).join('');
+  const M=buildManagement(h);
+  document.getElementById('drawerBody').innerHTML=
+    `<div class="cat-block show" id="cat-fac">${M.fac}</div>`+
+    `<div class="cat-block" id="cat-gx">${M.gx}</div>`+
+    `<div class="cat-block" id="cat-hss">${M.hss}</div>`;
+  document.getElementById('overlay').classList.add('show');document.getElementById('drawer').classList.add('show');
+}
+function switchCat(id){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.cat===id));document.querySelectorAll('.cat-block').forEach(b=>b.classList.toggle('show',b.id==='cat-'+id))}
+function closeDrawer(){document.getElementById('overlay').classList.remove('show');document.getElementById('drawer').classList.remove('show')}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeDrawer();closeModal();}});
+
+/* ============ LIVE ALERTS ============ */
+const ALERT_TEMPLATES=[
+  {sev:"r",ico:"thermostat",msg:p=>`HVAC alert — <b>${p}</b>: room temperature above threshold, WO auto-created`,src:"Digital Twin"},
+  {sev:"a",ico:"cleaning_services",msg:p=>`Housekeeping delay flagged on Floor ${1+Math.floor(Math.random()*30)} — <b>${p}</b>`,src:"Indoor GIS"},
+  {sev:"a",ico:"air",msg:p=>`Air-quality index dipped in a guest zone — <b>${p}</b>`,src:"IEQ Sensors"},
+  {sev:"b",ico:"support_agent",msg:p=>`New guest complaint geo-tagged — <b>${p}</b> (service)`,src:"Complaint Intel"},
+  {sev:"g",ico:"local_taxi",msg:p=>`Buggy dispatched to lobby request — <b>${p}</b>, ETA 2m`,src:"Buggy Tracker"},
+  {sev:"a",ico:"water_drop",msg:p=>`Water-pressure anomaly on hot-water loop — <b>${p}</b>`,src:"Digital Twin"},
+  {sev:"g",ico:"eco",msg:p=>`EV charging session started — <b>${p}</b>, Bay ${1+Math.floor(Math.random()*6)}`,src:"ESG Index"},
+  {sev:"b",ico:"insights",msg:p=>`Competitor rate change detected near <b>${p}</b> — CVI updated`,src:"CVI Engine"},
+  {sev:"a",ico:"apartment",msg:p=>`Inspection score below target — <b>${p}</b>, renovation candidate`,src:"Condition Map"},
+  {sev:"g",ico:"explore",msg:p=>`Wayfinding route optimised in <b>${p}</b> app`,src:"Indoor Nav"}
+];
+const feed=document.getElementById('alertsList');let newCount=0;
+function timeAgo(s){if(s<60)return s+'s ago';return Math.floor(s/60)+'m ago'}
+function addAlert(initial){
+  const tpl=ALERT_TEMPLATES[Math.floor(Math.random()*ALERT_TEMPLATES.length)];
+  const prop=HOTELS[Math.floor(Math.random()*HOTELS.length)].name;
+  const el=document.createElement('div');el.className='alert '+tpl.sev;el.dataset.born=Date.now();
+  el.innerHTML=`<span class="adot"></span><div class="atxt"><div class="amsg">${tpl.msg(prop)}</div><div class="ameta"><span class="material-symbols-rounded" style="font-size:12px">${tpl.ico}</span>${tpl.src} · <span class="ts">just now</span></div></div>`;
+  feed.prepend(el);
+  if(!initial){newCount++;document.getElementById('alertCnt').textContent=newCount+' new';}
+  while(feed.children.length>14)feed.removeChild(feed.lastChild);
+}
+function refreshTimes(){[...feed.children].forEach(el=>{const s=Math.floor((Date.now()-+el.dataset.born)/1000);const t=el.querySelector('.ts');if(t)t.textContent=timeAgo(s)})}
+function tick(){document.getElementById('clock').textContent=new Date().toLocaleTimeString('en-GB')}
+
+/* ============ BOOT ============ */
+function boot(){
+  initMap();initF();apply();
+  initAssetFilters();renderAssets('all');
+  initWOFilters();renderWO('all');
+  renderReports();
+  for(let i=0;i<6;i++)addAlert(true);
+  setInterval(addAlert,4500);setInterval(refreshTimes,1000);setInterval(tick,1000);tick();
+  document.getElementById('propOnline').textContent=HOTELS.length;
+}
+let waited=0;
+(function waitForLeaflet(){
+  if(typeof L!=='undefined'){boot();return;}
+  waited+=150;
+  if(waited>6000){
+    document.getElementById('map').innerHTML='<div style="height:100%;display:flex;align-items:center;justify-content:center;text-align:center;padding:40px"><div style="max-width:420px"><div style="font-size:40px;margin-bottom:14px">🗺️</div><h2 style="font-size:18px;margin-bottom:10px;color:#c6881c">Map library couldn\u2019t load here</h2><p style="font-size:13px;color:#5d6a82;line-height:1.6">This preview pane blocks external scripts. Please <b style="color:#1b2536">download this file and open it in Chrome/Edge</b>, or host it on GitHub Pages.</p></div></div>';
+    initF();initAssetFilters();renderAssets('all');initWOFilters();renderWO('all');renderReports();
+    for(let i=0;i<6;i++)addAlert(true);setInterval(addAlert,4500);setInterval(refreshTimes,1000);setInterval(tick,1000);tick();
+    return;
+  }
+  setTimeout(waitForLeaflet,150);
+})();
+</script>
+</body>
+</html>
